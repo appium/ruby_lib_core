@@ -117,6 +117,13 @@ relax the core version constraint. Applications using
 `appium_console` or `appium_capybara` through `appium_lib` should upgrade with that
 compatible release. Direct users of `appium_lib_core` can migrate as described above.
 
+## [14.5.0](https://github.com/appium/ruby_lib_core/compare/v14.4.0...v14.5.0) (2026-11-30)
+
+
+### Features
+
+* allow registering custom finder aliases ([#753](https://github.com/appium/ruby_lib_core/issues/753)) ([fd4e8e8](https://github.com/appium/ruby_lib_core/commit/fd4e8e89bc981c8d303031c220ea4d04f8cf421f))
+
 ## [14.4.0](https://github.com/appium/ruby_lib_core/compare/v14.3.0...v14.4.0) (2026-11-26)
 
 
