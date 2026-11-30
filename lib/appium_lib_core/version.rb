@@ -14,7 +14,7 @@
 
 module Appium
   module Core
-    VERSION = '14.5.0' unless defined? ::Appium::Core::VERSION
+    VERSION = '14.5.1' unless defined? ::Appium::Core::VERSION
     DATE    = '2026-11-30' unless defined? ::Appium::Core::DATE # x-release-please-date
   end
 end

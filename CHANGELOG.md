@@ -117,6 +117,13 @@ relax the core version constraint. Applications using
 `appium_console` or `appium_capybara` through `appium_lib` should upgrade with that
 compatible release. Direct users of `appium_lib_core` can migrate as described above.
 
+## [14.5.1](https://github.com/appium/ruby_lib_core/compare/v14.5.0...v14.5.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* Revert "refactor: wincore namespace ([#752](https://github.com/appium/ruby_lib_core/issues/752))" ([#755](https://github.com/appium/ruby_lib_core/issues/755)) ([3211cc8](https://github.com/appium/ruby_lib_core/commit/3211cc8fb60f81f085297d194c651f3079f29b65))
+
 ## [14.5.0](https://github.com/appium/ruby_lib_core/compare/v14.4.0...v14.5.0) (2026-11-30)
 
 
