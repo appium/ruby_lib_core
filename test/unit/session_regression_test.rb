@@ -93,6 +93,27 @@ class SessionRegressionTest < Minitest::Test
     context.extra_finders = original
   end
 
+  def test_register_finder_preserves_existing_finders
+    context = Selenium::WebDriver::SearchContext
+    original = context.extra_finders
+    context.extra_finders = original.merge(vendor_id: '-vendor id')
+    driver = attach('Android', 'UiAutomator2')
+
+    Appium::Core.register_finder(:widget, '-vendor widget')
+    Appium::Core.register_finder(:accessibility_id, 'accessibility id')
+    Appium::Core.register_finder(:xpath, 'xpath')
+
+    stub_command('Android', 'elements', { using: 'accessibility id', value: 'Save' }, [])
+    stub_command('Android', 'elements', { using: 'xpath', value: '//button' }, [])
+    stub_command('Android', 'elements', { using: '-vendor id', value: 'save' }, [])
+
+    assert_empty driver.find_elements(accessibility_id: 'Save')
+    assert_empty driver.find_elements(xpath: '//button')
+    assert_empty driver.find_elements(vendor_id: 'save')
+  ensure
+    context.extra_finders = original
+  end
+
   def test_wincore_recording_commands
     driver = attach('Windows', 'WinCore')
     start = stub_command('Windows', 'execute/sync',
