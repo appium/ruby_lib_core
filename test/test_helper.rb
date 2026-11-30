@@ -161,8 +161,8 @@ class AppiumLibCoreTest
           connectHardwareKeyboard: false,
           simulatorStartupTimeout: 600_000,
           'settings[maxTypingFrequency]': 45,
-          'settings[pageSourceExcludedAttributes]': 'visible,accessible',
-          'settings[animationCoolOffTimeout]': 0.5
+          'settings[pageSourceExcludedAttributes]': 'visible,accessible,customActions',
+          'settings[animationCoolOffTimeout]': 0
         },
         appium_lib: {
           wait_timeout: 20,
