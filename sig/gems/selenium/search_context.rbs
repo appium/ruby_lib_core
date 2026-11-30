@@ -5,6 +5,10 @@ module Selenium
 
       FINDERS: untyped
 
+      def self.extra_finders: () -> Hash[Symbol, String]?
+      def self.extra_finders=: (Hash[Symbol, String]? finders) -> untyped
+      def self.finders: () -> Hash[Symbol, String]
+
       def find_element: (*untyped args) -> untyped
 
       def find_elements: (*untyped args) -> untyped

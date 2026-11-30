@@ -73,6 +73,26 @@ class SessionRegressionTest < Minitest::Test
     assert_empty settings.find_elements(:windows_uiautomation, condition)
   end
 
+  def test_custom_finders_in_driver_and_element_searches
+    context = Selenium::WebDriver::SearchContext
+    original = context.extra_finders
+    driver = attach('Android', 'UiAutomator2')
+    Appium::Core.register_finder(:widget, '-vendor widget')
+    Appium::Core.register_finder(:widget, '-vendor widget')
+    Appium::Core.register_finder(:part, '-vendor part')
+
+    stub_command('Android', 'element', { using: '-vendor widget', value: 'Save' },
+                 { Appium::Core::Element::ELEMENT_KEY => 'save' })
+    stub_command('Android', 'element/save/elements', { using: '-vendor part', value: 'label' }, [])
+
+    assert_raises(ArgumentError) { Appium::Core.register_finder(:widget, '-other widget') }
+    assert_raises(ArgumentError) { Appium::Core.register_finder(:xpath, '-vendor xpath') }
+    assert_raises(ArgumentError) { Appium::Core.register_finder(:accessibility_id, '-vendor id') }
+    assert_empty driver.find_element(widget: 'Save').find_elements(:part, 'label')
+  ensure
+    context.extra_finders = original
+  end
+
   def test_wincore_recording_commands
     driver = attach('Windows', 'WinCore')
     start = stub_command('Windows', 'execute/sync',

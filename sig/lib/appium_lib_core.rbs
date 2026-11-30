@@ -1,5 +1,9 @@
 module Appium
   module Core
+    FINDER_MUTEX: Mutex
+
+    def self.register_finder: (Symbol name, String strategy) -> void
+
     def self.for: (Hash[Symbol, untyped] opts) -> Driver
   end
 end
