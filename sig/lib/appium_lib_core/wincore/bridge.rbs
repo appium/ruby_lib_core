@@ -1,9 +1,0 @@
-module Appium
-  module Core
-    module WinCore
-      module Bridge
-        def self.for: (untyped target) -> untyped
-      end
-    end
-  end
-end
