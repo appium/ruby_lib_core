@@ -81,42 +81,27 @@ jobs:
 
     runs-on: macos-26
 
-    # Please make sure the available Xcode versions and iOS versions
-    # on the runner images. https://github.com/actions/runner-images
-    env:
-      XCODE_VERSION: 26.4
-      IOS_VERSION: 26.4
+    env: &ios_environment
+      IOS_VERSION: '26.4'
       IOS_DEVICE_NAME: iPhone 17
 
     steps:
     - uses: actions/checkout@v7
 
-    - name: Install Node.js
-      uses: actions/setup-node@v7
+    - uses: ./.github/actions/install-appium
       with:
-        node-version: 'lts/*'
+        version: ${{ matrix.appium.version }}
 
-    - name: Select Xcode
-      uses: maxim-lobanov/setup-xcode@v1
+    - uses: ./.github/actions/boot-ios-simulator
       with:
-        xcode-version: ${{ env.XCODE_VERSION }}
-    - run: defaults write com.apple.iphonesimulator PasteboardAutomaticSync -bool false
-
-    - uses: futureware-tech/simulator-action@v6
-      with:
-        # https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md
         model: ${{ env.IOS_DEVICE_NAME }}
-        os_version: ${{ env.IOS_VERSION }}
-        wait_for_boot: true
-        shutdown_after_job: false
+        os-version: ${{ env.IOS_VERSION }}
 
-    # Start Appium
-    - run: npm install -g appium@${{ matrix.appium.version }}
-    - run: |
-        appium driver install ${{ matrix.appium.xcuitest }}
-        appium plugin install ${{ matrix.appium.images }}
-        appium plugin install ${{ matrix.appium.execute_driver }}
-        nohup appium --use-plugins=images,execute-driver --relaxed-security --log-timestamp --log-no-colors 2>&1 > appium.log &
+    - uses: ./.github/actions/start-mobile-appium
+      with:
+        driver: ${{ matrix.appium.xcuitest }}
+        images: ${{ matrix.appium.images }}
+        execute-driver: ${{ matrix.appium.execute_driver }}
 
     - run: |
         appium driver run xcuitest download-wda-sim --platform=${{matrix.test_targets.platform}} --outdir=${{github.workspace}}/wda
@@ -125,9 +110,8 @@ jobs:
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: 4.0
-    - name: Install dependencies
-      run: bundle install
+        ruby-version: '4.0'
+        bundler-cache: true
 
     # Run tests
     - run: bundle exec rake test:func:ios TESTS=${{matrix.test_targets.target}}
@@ -156,50 +140,30 @@ jobs:
     if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please--')
     runs-on: macos-26
 
-    # Please make sure the available Xcode versions and iOS versions
-    # on the runner images. https://github.com/actions/runner-images
-    env:
-      XCODE_VERSION: 26.4
-      IOS_VERSION: 26.4
-      IOS_DEVICE_NAME: iPhone 17
+    env: *ios_environment
 
     steps:
     - uses: actions/checkout@v7
 
-    - name: Install Node.js
-      uses: actions/setup-node@v7
+    - uses: ./.github/actions/install-appium
       with:
-        node-version: 'lts/*'
+        version: ${{ matrix.appium.version }}
 
-    - name: Select Xcode
-      uses: maxim-lobanov/setup-xcode@v1
+    - uses: ./.github/actions/boot-ios-simulator
       with:
-        xcode-version: ${{ env.XCODE_VERSION }}
-    - run: defaults write com.apple.iphonesimulator PasteboardAutomaticSync -bool false
-
-    - uses: futureware-tech/simulator-action@v6
-      with:
-      # https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md
         model: ${{ env.IOS_DEVICE_NAME }}
-        os_version: ${{ env.IOS_VERSION }}
-        wait_for_boot: true
-        shutdown_after_job: false
+        os-version: ${{ env.IOS_VERSION }}
 
-    - name: Preparing other environment
+    - name: Install media dependencies
       run: |
         brew install ffmpeg
-
-    # Start Appium
-    - run: npm root -g
-    - name: Install appium and mjpeg-consumer
-      run: |
-        npm install -g appium@${{ matrix.appium.version }}
         npm install -g mjpeg-consumer
-    - run: |
-        appium driver install ${{ matrix.appium.xcuitest }}
-        appium plugin install ${{ matrix.appium.images }}
-        appium plugin install ${{ matrix.appium.execute_driver }}
-        nohup appium --use-plugins=images,execute-driver --relaxed-security --log-timestamp --log-no-colors 2>&1 > appium.log &
+
+    - uses: ./.github/actions/start-mobile-appium
+      with:
+        driver: ${{ matrix.appium.xcuitest }}
+        images: ${{ matrix.appium.images }}
+        execute-driver: ${{ matrix.appium.execute_driver }}
 
     - run: |
         appium driver run xcuitest download-wda-sim --platform=ios --outdir=${{github.workspace}}/wda
@@ -208,9 +172,8 @@ jobs:
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: 3.2
-    - name: Install dependencies
-      run: bundle install
+        ruby-version: '3.2'
+        bundler-cache: true
 
     - run: bundle exec rake test:func:ios TESTS=test/functional/ios/ios/mjpeg_server_test.rb,test/functional/ios/ios/mobile_commands_test.rb
       name: Run tests
@@ -287,18 +250,15 @@ jobs:
         distribution: 'temurin'
         java-version: '17'
 
-    - name: Install Node.js
-      uses: actions/setup-node@v7
+    - uses: ./.github/actions/install-appium
       with:
-        node-version: 'lts/*'
+        version: ${{ matrix.appium.version }}
 
-    # Start Appium
-    - run: npm install -g appium@${{ matrix.appium.version }}
-    - run: |
-        appium driver install ${{ matrix.appium[matrix.test_targets.automation_name] }}
-        appium plugin install ${{ matrix.appium.images }}
-        appium plugin install ${{ matrix.appium.execute_driver }}
-        nohup appium --use-plugins=images,execute-driver --relaxed-security --log-timestamp --log-no-colors 2>&1 > appium.log &
+    - uses: ./.github/actions/start-mobile-appium
+      with:
+        driver: ${{ matrix.appium[matrix.test_targets.automation_name] }}
+        images: ${{ matrix.appium.images }}
+        execute-driver: ${{ matrix.appium.execute_driver }}
 
     - name: Enable KVM group perms
       run: |
@@ -329,9 +289,8 @@ jobs:
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: 3.2
-    - name: Install dependencies
-      run: bundle install
+        ruby-version: '3.2'
+        bundler-cache: true
 
     # Run tests
 
@@ -375,15 +334,15 @@ jobs:
     name: Windows (Appium ${{ matrix.appium.version }})
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/install-appium
         with:
+          version: ${{ matrix.appium.version }}
           node-version: '24'
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.4'
           bundler-cache: true
 
-      - run: npm install --global appium@${{ matrix.appium.version }}
       - run: appium driver install --source=npm ${{ matrix.appium.wincore }}
 
       - name: Start Appium
