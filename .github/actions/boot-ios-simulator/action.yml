@@ -1,0 +1,23 @@
+name: Boot iOS simulator
+description: Select Xcode and boot the simulator used by the iOS functional tests
+inputs:
+  model:
+    description: iPhone model
+    required: true
+  os-version:
+    description: iOS version
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: '26.4'
+    - shell: bash
+      run: defaults write com.apple.iphonesimulator PasteboardAutomaticSync -bool false
+    - uses: futureware-tech/simulator-action@v6
+      with:
+        model: ${{ inputs.model }}
+        os_version: ${{ inputs.os-version }}
+        wait_for_boot: true
+        shutdown_after_job: false

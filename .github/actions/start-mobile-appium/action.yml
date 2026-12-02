@@ -1,0 +1,29 @@
+name: Start Appium for mobile tests
+description: Install the mobile driver and plugins and wait for Appium to accept requests
+inputs:
+  driver:
+    description: Appium driver and version
+    required: true
+  images:
+    description: Images plugin and version
+    required: true
+  execute-driver:
+    description: Execute Driver plugin and version
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        DRIVER: ${{ inputs.driver }}
+        IMAGES_PLUGIN: ${{ inputs.images }}
+        EXECUTE_DRIVER_PLUGIN: ${{ inputs.execute-driver }}
+      run: |
+        appium driver install "$DRIVER"
+        appium plugin install "$IMAGES_PLUGIN"
+        appium plugin install "$EXECUTE_DRIVER_PLUGIN"
+        nohup appium --use-plugins=images,execute-driver --relaxed-security --log-timestamp --log-no-colors > appium.log 2>&1 &
+        if ! curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:4723/status; then
+          cat appium.log
+          exit 1
+        fi
