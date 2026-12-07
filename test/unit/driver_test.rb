@@ -40,6 +40,39 @@ class AppiumLibCoreTest
       assert_equal driver.core.caps[:automationName], 'xcuitest'
     end
 
+    def test_capability_keys_require_a_string_or_symbol
+      caps = ::Appium::Core::Base::Capabilities.new(1 => 'value')
+      assert_raises(::Appium::Core::Error::ArgumentError) { caps.as_json }
+    end
+
+    def test_server_version_with_and_without_an_available_server
+      core = ::Appium::Core.for(Caps.android)
+      assert_empty core.appium_server_version
+      core.attach_to('1234567890', url: NOSESSION, platform_name: 'Android', automation_name: 'UiAutomator2')
+      status = { 'build' => { 'version' => '4.0' } }
+      stub_request(:get, "#{NOSESSION}/status").to_return(headers: HEADER, body: { value: status }.to_json)
+      assert_equal status, core.appium_server_version
+      stub_request(:get, "#{NOSESSION}/status").to_timeout
+      assert_empty core.appium_server_version
+    end
+
+    def test_attach_reports_session_creation_failure
+      core = ::Appium::Core::Driver.new
+      ::Appium::Core::Base::Driver.stub(:new, ->(**) { raise Errno::ECONNREFUSED }) do
+        error = assert_raises(::Appium::Core::Error::SessionNotCreatedError) do
+          core.attach_to('session', url: NOSESSION, platform_name: 'iOS', automation_name: 'XCUITest')
+        end
+        assert_includes error.message, NOSESSION
+      end
+    end
+
+    def test_start_driver_reports_the_unreachable_server
+      core = ::Appium::Core.for(Caps.android)
+      stub_request(:post, "#{NOSESSION}/session").to_raise(Errno::ECONNREFUSED)
+      error = assert_raises(RuntimeError) { core.start_driver }
+      assert_includes error.message, NOSESSION
+    end
+
     def test_with_capabilities
       opts = { capabilities: { automationName: 'xcuitest' } }
       driver = ExampleDriver.new(opts)
@@ -858,6 +891,16 @@ class AppiumLibCoreTest
 
         driver.quit
       end
+    end
+
+    def test_bidi_connection_error_survives_session_cleanup_failure
+      stub_bidi_session(BIDI_URL)
+      stub_request(:delete, SESSION).to_timeout
+      core = ::Appium::Core.for(Caps.android)
+      ::Selenium::WebDriver::WebSocketConnection.stub(:new, ->(url:) { raise Errno::ECONNRESET, url }) do
+        assert_raises(Errno::ECONNRESET) { core.start_driver }
+      end
+      assert_requested :delete, SESSION
     end
 
     def test_bidi_connection_failure_deletes_session

@@ -14,6 +14,7 @@
 
 require 'test_helper'
 require 'webmock/minitest'
+require 'tmpdir'
 
 # $ rake test:unit TEST=test/unit/common/element_test.rb
 class AppiumLibCoreTest
@@ -23,6 +24,19 @@ class AppiumLibCoreTest
     def setup
       @core ||= ::Appium::Core.for(Caps.android)
       @driver ||= android_mock_create_session_w3c
+    end
+
+    def test_save_element_screenshot_writes_decoded_bytes_even_with_another_extension
+      stub_request(:get, "#{SESSION}/element/id/screenshot")
+        .to_return(headers: HEADER, body: { value: 'AP8=' }.to_json)
+      element = ::Appium::Core::Element.new(@driver.bridge, 'id')
+
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, 'screenshot.bin')
+        element.save_screenshot(path)
+        assert_equal "\x00\xff".b, File.binread(path)
+      end
+      assert_raises(::Appium::Core::Error::UnsupportedOperationError) { element.screenshot_as(:jpeg) }
     end
 
     def test_method_missing

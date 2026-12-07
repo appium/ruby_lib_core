@@ -13,6 +13,7 @@
 # limitations under the License.
 
 require 'test_helper'
+require 'minitest/mock'
 require 'webmock/minitest'
 
 # $ rake test:unit TEST=test/unit/android/device/w3c/commands_test.rb
@@ -26,6 +27,17 @@ class AppiumLibCoreTest
           def setup
             @core ||= ::Appium::Core.for(Caps.android)
             @driver ||= android_mock_create_session_w3c
+          end
+
+          def test_legacy_keyevent_arguments
+            bridge = @driver.send(:bridge)
+            calls = []
+            bridge.stub(:execute, ->(*args) { calls << args }) do
+              bridge.keyevent(86)
+              bridge.keyevent(86, 1)
+            end
+
+            assert_equal [[:keyevent, {}, { keycode: 86 }], [:keyevent, {}, { keycode: 86, metastate: 1 }]], calls
           end
 
           def test_is_keyboard_shown

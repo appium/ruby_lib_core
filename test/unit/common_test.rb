@@ -74,6 +74,10 @@ class AppiumLibCoreTest
         }
       }.freeze
 
+      def test_platform_exposes_selenium_host_platform
+        assert_same ::Selenium::WebDriver::Platform, ::Appium::Core::Base.platform
+      end
+
       def test_create_session_w3c
         response = { value: RESPONSE_BASE_VALUE }.to_json
 

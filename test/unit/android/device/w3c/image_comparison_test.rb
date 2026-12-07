@@ -28,6 +28,29 @@ class AppiumLibCoreTest
             @driver ||= android_mock_create_session_w3c
           end
 
+          def test_comparison_rejects_non_boolean_visualize
+            assert_raises(::Appium::Core::Error::ArgumentError) do
+              @driver.get_images_similarity(first_image: 'a', second_image: 'b', visualize: 'true')
+            end
+            assert_raises(::Appium::Core::Error::ArgumentError) do
+              @driver.find_image_occurrence(full_image: 'a', partial_image: 'b', visualize: 'true')
+            end
+          end
+
+          def test_find_by_image_sends_encoded_file_contents
+            path = File.expand_path('../../../../functional/data/test_normal.png', __dir__)
+            locator = { using: '-image', value: Base64.strict_encode64(File.binread(path)) }
+            element = { ::Appium::Core::Element::ELEMENT_KEY => 'image-match' }
+            stub_request(:post, "#{SESSION}/element").with(body: locator)
+                                                     .to_return(headers: HEADER, body: { value: element }.to_json)
+            stub_request(:post, "#{SESSION}/elements").with(body: locator)
+                                                      .to_return(headers: HEADER, body: { value: [element] }.to_json)
+
+            match = @driver.find_element_by_image(path)
+            assert_equal 'image-match', match.id
+            assert_equal [match], @driver.find_elements_by_image(path)
+          end
+
           def test_image_comparison
             img1 = 'img1GgoAAAANSUhEUgAAAu4AAAU2CAIAAABFtaRRAAAAAXNSR0IArs4c6QAAABxpRE9UAAAAAgAAAAAAAA'
             img2 = 'img2GgoAAAANSUhEUgAAAu4AAAU2CAIAAABFtaRRAAAAAXNSR0IArs4c6QAAABxpRE9UAAAAAgAAAAAAAA'

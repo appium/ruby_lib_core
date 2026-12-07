@@ -189,6 +189,38 @@ class SessionRegressionTest < Minitest::Test
     end
   end
 
+  def test_unresolvable_direct_connect_host
+    connection = Appium::Core::DirectConnections.new('directConnectProtocol' => 'http', 'directConnectHost' => 'absent.invalid',
+                                                     'directConnectPort' => 4723, 'directConnectPath' => '/')
+    Socket.stub(:getaddrinfo, ->(*) { raise SocketError }) { refute_predicate connection, :valid? }
+  end
+
+  def test_sessions_without_platform_extensions_use_common_webdriver_commands
+    [%w(Android Gecko), %w(iOS Safari), %w(mac Safari), %w(mac Gecko), %w(mac Native),
+     %w(Windows Gecko), %w(Tizen Tizen), %w(Linux YouiEngine), %w(Linux Mac), %w(Linux Gecko)].each do |platform, automation|
+      driver = attach(platform, automation)
+      stub_request(:get, "#{URL}/session/#{platform}/title")
+        .to_return(headers: { 'Content-Type' => 'application/json' }, body: { value: 'Home' }.to_json)
+      assert_equal 'Home', driver.title
+    end
+  end
+
+  def test_background_app_requires_a_platform_implementation
+    assert_raises(NotImplementedError) { attach('mac', 'Safari').background_app }
+  end
+
+  def test_incomplete_direct_connect_url_preserves_server_url
+    client = Appium::Core::Base::Http::Default.new
+    original = client.update_sending_request_to(scheme: 'http', host: 'localhost', port: 4723, path: '/')
+    target = { scheme: 'https', host: 'example.org', port: 443, path: '/wd/hub' }
+
+    target.each_key do |missing|
+      incomplete = target.merge(missing => nil)
+      assert_equal original, client.update_sending_request_to(**incomplete)
+      assert_equal original, client.send(:server_url)
+    end
+  end
+
   def test_direct_connect_ipv6_with_and_without_brackets
     ['2001:db8::1', '[2001:db8::1]'].each do |host|
       client = Appium::Core::Base::Http::Default.new
