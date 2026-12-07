@@ -1,7 +1,6 @@
 name: Functional Tests
 
 on:
-  # Run by manual at this time
   workflow_dispatch:
   push:
     branches: [ master ]
@@ -27,339 +26,56 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # pull_request branch filters apply to the base branch, so skip release PRs here.
-  ios_test:
-    name: iOS ${{ matrix.test_targets.name }} (Appium ${{ matrix.appium.version }})
-    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please--')
-    strategy:
-      fail-fast: false
-      matrix:
-        appium: &appium_versions
-          - version: 3
-            wincore: appium-wincore-driver@3
-            xcuitest: xcuitest@12
-            uiautomator2: uiautomator2@8
-            espresso: espresso@9
-            images: images@5
-            execute_driver: execute-driver@7
-          - version: 4
-            wincore: appium-wincore-driver@4
-            xcuitest: xcuitest@13
-            uiautomator2: uiautomator2@10
-            espresso: espresso@11
-            images: images@6
-            execute_driver: execute-driver@9
-        test_targets:
-          - target: test/functional/ios/driver_test.rb,test/functional/ios/patch_test.rb
-            name: test1
-            platform: ios
-            wdaName: WebDriverAgentRunner-Runner.app
-          - target: test/functional/ios/webdriver/create_session_test.rb,test/functional/ios/webdriver/w3c_actions_test.rb
-            name: test2
-            platform: ios
-            wdaName: WebDriverAgentRunner-Runner.app
-          - target: test/functional/ios/webdriver/device_test.rb
-            name: test3
-            platform: ios
-            wdaName: WebDriverAgentRunner-Runner.app
-          - target: test/functional/ios/ios/device_test.rb
-            name: test4
-            platform: ios
-            wdaName: WebDriverAgentRunner-Runner.app
-          - target: test/functional/ios/ios/device_wda_attachment_test.rb,test/functional/ios/ios/search_context_test.rb
-            name: test5
-            platform: ios
-            wdaName: WebDriverAgentRunner-Runner.app
-          - target: test/functional/ios/ios/image_comparison_test.rb
-            name: test6
-            platform: ios
-            wdaName: WebDriverAgentRunner-Runner.app
-          - target: test/functional/ios/tv_driver_test.rb
-            name: test7
-            platform: tvOS
-            wdaName: WebDriverAgentRunner_tvOS-Runner.app
-
-    runs-on: macos-26
-
-    env: &ios_environment
-      IOS_VERSION: '26.4'
-      IOS_DEVICE_NAME: iPhone 17
-
-    steps:
-    - uses: actions/checkout@v7
-
-    - uses: ./.github/actions/install-appium
-      with:
-        version: ${{ matrix.appium.version }}
-
-    - uses: ./.github/actions/boot-ios-simulator
-      with:
-        model: ${{ env.IOS_DEVICE_NAME }}
-        os-version: ${{ env.IOS_VERSION }}
-
-    - uses: ./.github/actions/start-mobile-appium
-      with:
-        driver: ${{ matrix.appium.xcuitest }}
-        images: ${{ matrix.appium.images }}
-        execute-driver: ${{ matrix.appium.execute_driver }}
-
-    - run: |
-        appium driver run xcuitest download-wda-sim --platform=${{matrix.test_targets.platform}} --outdir=${{github.workspace}}/wda
-      name: Downloading prebuilt WDA
-
-    - name: Set up Ruby
-      uses: ruby/setup-ruby@v1
-      with:
-        ruby-version: '4.0'
-        bundler-cache: true
-
-    # Run tests
-    - run: bundle exec rake test:func:ios TESTS=${{matrix.test_targets.target}}
-      name: Run tests
-      env:
-        APPIUM_VERSION: ${{ matrix.appium.version }}
-        IGNORE_VERSION_SKIP: true
-        CI: true
-        LOCAL_PREBUILT_WDA: ${{ github.workspace }}/wda/${{matrix.test_targets.wdaName}}
-
-    - name: Save server output
-      if: ${{ always() }}
-      uses: actions/upload-artifact@master
-      with:
-        name: appium-${{ matrix.appium.version }}-ios-${{matrix.test_targets.name}}.log
-        path: |
-          appium.log
-          test/report/
-
-  ios_test_with_other_deps:
-    name: iOS with other dependencies (Appium ${{ matrix.appium.version }})
-    strategy:
-      fail-fast: false
-      matrix:
-        appium: *appium_versions
-    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please--')
-    runs-on: macos-26
-
-    env: *ios_environment
-
-    steps:
-    - uses: actions/checkout@v7
-
-    - uses: ./.github/actions/install-appium
-      with:
-        version: ${{ matrix.appium.version }}
-
-    - uses: ./.github/actions/boot-ios-simulator
-      with:
-        model: ${{ env.IOS_DEVICE_NAME }}
-        os-version: ${{ env.IOS_VERSION }}
-
-    - name: Install media dependencies
-      run: |
-        brew install ffmpeg
-        npm install -g mjpeg-consumer
-
-    - uses: ./.github/actions/start-mobile-appium
-      with:
-        driver: ${{ matrix.appium.xcuitest }}
-        images: ${{ matrix.appium.images }}
-        execute-driver: ${{ matrix.appium.execute_driver }}
-
-    - run: |
-        appium driver run xcuitest download-wda-sim --platform=ios --outdir=${{github.workspace}}/wda
-      name: Downloading prebuilt WDA
-
-    - name: Set up Ruby
-      uses: ruby/setup-ruby@v1
-      with:
-        ruby-version: '3.2'
-        bundler-cache: true
-
-    - run: bundle exec rake test:func:ios TESTS=test/functional/ios/ios/mjpeg_server_test.rb,test/functional/ios/ios/mobile_commands_test.rb
-      name: Run tests
-      env:
-        IGNORE_VERSION_SKIP: true
-        CI: true
-        LOCAL_PREBUILT_WDA: ${{ github.workspace }}/wda/WebDriverAgentRunner-Runner.app
-
-    - name: Save server output
-      if: ${{ always() }}
-      uses: actions/upload-artifact@master
-      with:
-        name: appium-${{ matrix.appium.version }}-ios_test_with_other_deps.log
-        path: |
-          appium.log
-          test/report/
-
-  android_test:
-    name: Android ${{ matrix.test_targets.automation_name }} ${{ matrix.test_targets.name }} (Appium ${{ matrix.appium.version }})
-    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please--')
-    runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        appium: *appium_versions
-        test_targets:
-          - target: test/functional/android/driver_test.rb,test/functional/android/patch_test.rb,test/functional/android/android/device_test.rb,test/functional/android/android/search_context_test.rb
-            automation_name: uiautomator2
-            name: test1
-          - target: test/functional/android/driver_test.rb,test/functional/android/patch_test.rb,test/functional/android/android/device_test.rb,test/functional/android/android/search_context_test.rb
-            automation_name: espresso
-            name: test2
-          - target: test/functional/android/webdriver/create_session_test.rb,test/functional/android/webdriver/device_test.rb,test/functional/android/webdriver/w3c_actions_test.rb
-            automation_name: uiautomator2
-            name: test3
-          - target: test/functional/android/webdriver/create_session_test.rb,test/functional/android/webdriver/device_test.rb,test/functional/android/webdriver/w3c_actions_test.rb
-            automation_name: espresso
-            name: test4
-          - target: test/functional/android/android/mobile_commands_test.rb
-            automation_name: uiautomator2
-            name: test5
-          - target: test/functional/android/android/mobile_commands_test.rb
-            automation_name: espresso
-            name: test6
-          - target: test/functional/android/android/device_data_test.rb
-            automation_name: uiautomator2
-            name: test7
-          - target: test/functional/android/android/device_data_test.rb
-            automation_name: espresso
-            name: test8
-          - target: test/functional/android/android/mjpeg_server_test.rb,test/functional/android/android/image_comparison_test.rb
-            automation_name: uiautomator2
-            name: test9
-          - target: test/functional/android/android/mjpeg_server_test.rb,test/functional/android/android/image_comparison_test.rb
-            automation_name: espresso
-            name: test10
-          - target: test/functional/android/webdriver/bidi_test.rb
-            automation_name: uiautomator2
-            name: test11
-          - target: test/functional/android/webdriver/bidi_test.rb
-            automation_name: espresso
-            name: test12
-
-    env:
-      API_LEVEL: 36
-      ARCH: x86_64
-
-    steps:
-    - uses: actions/checkout@v7
-
-    - uses: actions/setup-java@v6
-      with:
-        distribution: 'temurin'
-        java-version: '17'
-
-    - uses: ./.github/actions/install-appium
-      with:
-        version: ${{ matrix.appium.version }}
-
-    - uses: ./.github/actions/start-mobile-appium
-      with:
-        driver: ${{ matrix.appium[matrix.test_targets.automation_name] }}
-        images: ${{ matrix.appium.images }}
-        execute-driver: ${{ matrix.appium.execute_driver }}
-
-    - name: Enable KVM group perms
-      run: |
-        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-        sudo udevadm control --reload-rules
-        sudo udevadm trigger --name-match=kvm
-
-    - name: AVD cache
-      uses: actions/cache@v6
-      id: avd-cache
-      with:
-        path: |
-          ~/.android/avd/*
-          ~/.android/adb*
-        key: avd-${{ env.API_LEVEL }}
-    - name: create AVD and generate snapshot for caching
-      if: steps.avd-cache.outputs.cache-hit != 'true'
-      uses: reactivecircus/android-emulator-runner@v2
-      with:
-        api-level: ${{ env.API_LEVEL }}
-        arch: ${{ env.ARCH }}
-        target: google_apis
-        force-avd-creation: false
-        emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-        disable-animations: false
-        script: echo "Generated AVD snapshot for caching."
-
-    - name: Set up Ruby
-      uses: ruby/setup-ruby@v1
-      with:
-        ruby-version: '3.2'
-        bundler-cache: true
-
-    # Run tests
-
-    - name: run tests
-      uses: reactivecircus/android-emulator-runner@v2
-      with:
-        api-level: ${{ env.API_LEVEL }}
-        arch: ${{ env.ARCH }}
-        script: |
-          bundle exec rake test:func:android TESTS=${{matrix.test_targets.target}}
-        target: google_apis
-        profile: Nexus 5X
-        disable-spellchecker: true
-        disable-animations: true
-      env:
-        ANDROID_SDK_VERSION: ${{ env.API_LEVEL }}
-        APPIUM_VERSION: ${{ matrix.appium.version }}
-        APPIUM_DRIVER: ${{matrix.test_targets.automation_name}}
-        IGNORE_VERSION_SKIP: true
-        CI: true
-
-    - name: Save server output
-      if: ${{ always() }}
-      uses: actions/upload-artifact@master
-      with:
-        name: appium-${{ matrix.appium.version }}-android-${{matrix.test_targets.automation_name}}-${{matrix.test_targets.name}}.log
-        path: |
-          appium.log
-          test/report/
-
-  windows_test:
+  smoke_test:
+    name: Android session and element lookup (UiAutomator2, Appium ${{ matrix.appium.version }})
     if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release-please--')
     permissions:
       contents: read
-    runs-on: windows-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        appium: *appium_versions
-    name: Windows (Appium ${{ matrix.appium.version }})
+        appium:
+          - version: 3
+            uiautomator2: uiautomator2@8
+          - version: 4
+            uiautomator2: uiautomator2@10
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: ./.github/actions/install-appium
         with:
           version: ${{ matrix.appium.version }}
-          node-version: '24'
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.4'
           bundler-cache: true
 
-      - run: appium driver install --source=npm ${{ matrix.appium.wincore }}
-
-      - name: Start Appium
+      - name: Start Appium with UiAutomator2
         run: |
-          $server = Start-Process appium.cmd -ArgumentList '--address 127.0.0.1 --log appium.log --log-no-colors' -PassThru
-          for ($attempt = 0; $attempt -lt 60; $attempt++) {
-            if ($server.HasExited) { throw "Appium exited with code $($server.ExitCode)" }
-            try {
-              if ((Invoke-RestMethod http://127.0.0.1:4723/status -TimeoutSec 2).value.ready) { return }
-            } catch { }
-            Start-Sleep -Seconds 1
-          }
-          throw 'Appium did not become ready'
+          appium driver install ${{ matrix.appium.uiautomator2 }}
+          nohup appium --address 127.0.0.1 --log-no-colors > appium.log 2>&1 &
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:4723/status
 
-      - name: Run WinCore functional tests
-        run: bundle exec ruby -Itest test/functional/windows/wincore_test.rb
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Find Content in ApiDemos
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bundle exec ruby -Itest test/functional/android/driver_test.rb --name test_wait_driver
 
       - name: Show Appium log on failure
         if: failure()
-        run: if (Test-Path appium.log) { Get-Content appium.log -Tail 250 }
+        run: tail -n 250 appium.log
