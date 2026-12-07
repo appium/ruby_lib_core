@@ -13,7 +13,13 @@
 # limitations under the License.
 
 require 'simplecov'
-SimpleCov.start
+SimpleCov.start do
+  if ENV['UNIT_TEST']
+    command_name "unit-#{ENV.fetch('APPIUM_DRIVER', 'default')}"
+    add_filter '/test/'
+    track_files 'lib/**/*.rb'
+  end
+end
 
 $LOAD_PATH.unshift File.expand_path('../lib', __dir__)
 require 'appium_lib_core'

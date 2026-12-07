@@ -223,6 +223,29 @@ class AppiumLibCoreTest
             assert_requested(:post, "#{SESSION}/orientation", times: 1)
           end
 
+          def test_window_dimensions
+            stub_request(:get, "#{SESSION}/window/rect")
+              .to_return(headers: HEADER, body: { value: { x: 1, y: 2, width: 320, height: 480 } }.to_json)
+
+            size = @driver.window_size
+            rect = @driver.window_rect
+            assert_equal [320, 480], [size.width, size.height]
+            assert_equal [1, 2, 320, 480], [rect.x, rect.y, rect.width, rect.height]
+          end
+
+          def test_back
+            request = stub_request(:post, "#{SESSION}/back").to_return(headers: HEADER, body: { value: nil }.to_json)
+            @driver.back
+            assert_requested request
+          end
+
+          def test_get_orientation
+            stub_request(:get, "#{SESSION}/orientation")
+              .to_return(headers: HEADER, body: { value: 'LANDSCAPE' }.to_json)
+
+            assert_equal :landscape, @driver.orientation
+          end
+
           def test_orientation
             stub_request(:post, "#{SESSION}/orientation")
               .to_return(headers: HEADER, status: 200, body: { value: 'xxxx' }.to_json)
