@@ -37,6 +37,19 @@ jobs:
         bundle exec rake test:unit
         APPIUM_DRIVER=espresso bundle exec rake test:unit:android
         APPIUM_DRIVER=appium bundle exec rake test:unit
+    - name: Publish unit test line coverage
+      if: matrix.ruby == '3.4'
+      run: |
+        coverage=$(jq -er '.result.line | numbers' coverage/.last_run.json)
+        printf '## Unit test coverage (Ruby 3.4, Linux)\n\nLine coverage: %s%%\n' \
+          "$coverage" >> "$GITHUB_STEP_SUMMARY"
+    - name: Upload coverage report
+      if: matrix.ruby == '3.4'
+      uses: actions/upload-artifact@v7
+      with:
+        name: unit-test-coverage
+        path: coverage/
+        if-no-files-found: error
 
   test-win:
     strategy:
