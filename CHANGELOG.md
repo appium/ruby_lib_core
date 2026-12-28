@@ -117,6 +117,14 @@ relax the core version constraint. Applications using
 `appium_console` or `appium_capybara` through `appium_lib` should upgrade with that
 compatible release. Direct users of `appium_lib_core` can migrate as described above.
 
+## [14.5.2](https://github.com/appium/ruby_lib_core/compare/v14.5.1...v14.5.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* isolate additional headers per HTTP client ([#775](https://github.com/appium/ruby_lib_core/issues/775)) ([2349e17](https://github.com/appium/ruby_lib_core/commit/2349e1733ff24ccd6bbc9f944aa61b36807bfd63))
+* send the args XCUITest accepts for touch_id and hide_keyboard ([#770](https://github.com/appium/ruby_lib_core/issues/770)) ([bce819f](https://github.com/appium/ruby_lib_core/commit/bce819f244f630d0e46301f3bb6961aae34bf9cb))
+
 ## [14.5.1](https://github.com/appium/ruby_lib_core/compare/v14.5.0...v14.5.1) (2026-11-30)
 
 
