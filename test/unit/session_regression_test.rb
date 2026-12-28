@@ -46,6 +46,30 @@ class SessionRegressionTest < Minitest::Test
     assert_requested request
   end
 
+  def test_additional_headers_are_isolated_between_http_clients
+    first = Appium::Core::Base::Http::Default.new
+    second = Appium::Core::Base::Http::Default.new
+    first.server_url = URI(URL)
+    second.server_url = URI(URL)
+    key = 'X-Idempotency-Key'
+    first.set_additional_header(key, 'first')
+    second.set_additional_header(key, 'second')
+
+    url = URI("#{URL}/session")
+    keys = []
+    stub_request(:post, url).to_return do |request|
+      keys << request.headers[key]
+      { status: 204 }
+    end
+
+    first.call(:post, url, {})
+    first.delete_additional_header(key)
+    second.call(:post, url, {})
+    first.call(:post, url, {})
+
+    assert_equal ['first', 'second', nil], keys
+  end
+
   def test_windows_and_mac_recording_options_remain_isolated
     windows = attach('Windows', 'Windows')
     mac = attach('mac', 'mac2')

@@ -30,6 +30,8 @@ module Appium
 
           private
 
+          def common_headers: () -> Hash[String, untyped]
+
           def validate_url_param: (untyped scheme, untyped host, untyped port, untyped path) -> bool
         end
       end
