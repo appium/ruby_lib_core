@@ -44,13 +44,10 @@ module Appium
 
           def set_additional_header(key, value)
             @additional_headers[key] = value
-            ::Selenium::WebDriver::Remote::Http::Common.extra_headers = @additional_headers
           end
 
           def delete_additional_header(key)
             @additional_headers.delete key
-            ::Selenium::WebDriver::Remote::Http::Common.extra_headers = @additional_headers
-            @common_headers.delete key if defined? @common_headers
           end
 
           # Update <code>server_url</code> provided when ruby_lib _core created a default http client.
@@ -76,6 +73,11 @@ module Appium
           end
 
           private
+
+          # Selenium caches the base headers, so apply client-specific changes on each request.
+          def common_headers
+            super.merge(@additional_headers)
+          end
 
           def validate_url_param(scheme, host, port, path)
             return true unless [scheme, host, port, path].include?(nil)

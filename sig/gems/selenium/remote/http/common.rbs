@@ -27,6 +27,8 @@ module Selenium
 
           private
 
+          def common_headers: () -> Hash[String, untyped]
+
           def server_url: () -> untyped
 
           def request: (*untyped) -> untyped
