@@ -28,14 +28,20 @@ class AppiumLibCoreTest
             @driver ||= ios_mock_create_session_w3c
           end
 
+          # The XCUITest driver accepts only 'touchId' or 'faceId' as the biometric type.
           def test_touch_id
-            stub_request(:post, "#{SESSION}/execute/sync")
-              .with(body: { script: 'mobile:sendBiometricMatch', args: [{ type: 'touch_id', match: true }] })
-              .to_return(headers: HEADER, status: 200, body: { value: nil }.to_json)
+            match = stub_request(:post, "#{SESSION}/execute/sync")
+                    .with(body: { script: 'mobile:sendBiometricMatch', args: [{ type: 'touchId', match: true }] })
+                    .to_return(headers: HEADER, status: 200, body: { value: nil }.to_json)
+            no_match = stub_request(:post, "#{SESSION}/execute/sync")
+                       .with(body: { script: 'mobile:sendBiometricMatch', args: [{ type: 'touchId', match: false }] })
+                       .to_return(headers: HEADER, status: 200, body: { value: nil }.to_json)
 
             @driver.touch_id
+            @driver.touch_id false
 
-            assert_requested(:post, "#{SESSION}/execute/sync", times: 1)
+            assert_requested match, times: 1
+            assert_requested no_match, times: 1
           end
 
           def test_toggle_touch_id_enrollment

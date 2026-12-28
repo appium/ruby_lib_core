@@ -176,7 +176,7 @@ module Appium
                 def hide_keyboard(close_key = nil)
                   option = {}
 
-                  option[:key] = close_key if close_key
+                  option[:keys] = [close_key] if close_key
 
                   execute_script 'mobile:hideKeyboard', option
                 end

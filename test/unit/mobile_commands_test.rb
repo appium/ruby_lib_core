@@ -64,7 +64,8 @@ class MobileCommandsTest < Minitest::Test
   def test_xcuitest_hide_keyboard_with_and_without_key
     driver = attach('iOS', 'XCUITest')
     default = mobile_command('mobile:hideKeyboard', {})
-    custom = mobile_command('mobile:hideKeyboard', { key: 'Return' })
+    # The XCUITest driver reads the close keys from 'keys' and drops any other argument.
+    custom = mobile_command('mobile:hideKeyboard', { keys: ['Return'] })
     driver.hide_keyboard
     driver.hide_keyboard('Return')
     assert_requested default

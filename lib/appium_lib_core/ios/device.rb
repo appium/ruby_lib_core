@@ -75,7 +75,7 @@ module Appium
 
             ::Appium::Core::Device.add_endpoint_method(:touch_id, bridge: target.bridge_extensions) do
               def touch_id(match = true)
-                execute_script 'mobile:sendBiometricMatch', { 'type': 'touch_id', match: match }
+                execute_script 'mobile:sendBiometricMatch', { 'type': 'touchId', match: match }
               end
             end
 
