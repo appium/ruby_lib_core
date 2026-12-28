@@ -487,11 +487,12 @@ module Appium
           end
         rescue Errno::ECONNREFUSED => e
           raise "ERROR: Unable to connect to Appium. Is the server running on #{@custom_url}? Error: #{e}"
-        end
-
-        if @http_client.instance_variable_defined? :@additional_headers
-          # We only need the key for a new session request. Should remove it for other following commands.
-          @http_client.delete_additional_header Appium::Core::Base::Http::RequestHeaders::KEYS[:idempotency]
+        ensure
+          if @http_client.instance_variable_defined? :@additional_headers
+            # We only need the key for a new session request. Should remove it for other following commands,
+            # even if the request failed, since the headers are shared with http clients created later.
+            @http_client.delete_additional_header Appium::Core::Base::Http::RequestHeaders::KEYS[:idempotency]
+          end
         end
 
         @driver
