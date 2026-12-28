@@ -46,6 +46,30 @@ class SessionRegressionTest < Minitest::Test
     assert_requested request
   end
 
+  def test_idempotency_key_is_removed_when_starting_a_session_fails
+    [
+      ->(request) { request.to_raise(Errno::ECONNREFUSED) },
+      lambda(&:to_timeout),
+      lambda do |request|
+        request.to_return(status: 500, headers: { 'Content-Type' => 'application/json' },
+                          body: { value: { error: 'session not created', message: 'error', stacktrace: '' } }.to_json)
+      end
+    ].each do |failure|
+      failure.call(stub_request(:post, "#{URL}/session"))
+      core = Appium::Core.for(capabilities: { platformName: 'Android', automationName: 'UiAutomator2' })
+      assert_raises(StandardError) { core.start_driver }
+      assert_requested(:post, "#{URL}/session", times: 1) { |request| request.headers.key?('X-Idempotency-Key') }
+
+      stub_command('Android', 'appium/device/activate_app', { bundleId: 'io.appium' })
+      attach('Android', 'UiAutomator2').activate_app('io.appium')
+
+      assert_requested(:post, "#{URL}/session/Android/appium/device/activate_app", times: 1) do |request|
+        !request.headers.key?('X-Idempotency-Key')
+      end
+      WebMock.reset!
+    end
+  end
+
   def test_windows_and_mac_recording_options_remain_isolated
     windows = attach('Windows', 'Windows')
     mac = attach('mac', 'mac2')
