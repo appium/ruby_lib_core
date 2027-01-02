@@ -414,6 +414,15 @@ class AppiumLibCoreTest
         'directConnectPath' => '/wd/hub'
       )
       assert allowed.valid?
+
+      # Deprecated IPv4-compatible IPv6 addresses are not IPv4-mapped and keep existing behavior
+      ipv4_compat = ::Appium::Core::DirectConnections.new(
+        'directConnectProtocol' => 'https',
+        'directConnectHost' => '::127.0.0.1',
+        'directConnectPort' => 443,
+        'directConnectPath' => '/wd/hub'
+      )
+      assert ipv4_compat.valid?
     end
 
     def test_default_timeout_for_http_client_with_direct_no_path
