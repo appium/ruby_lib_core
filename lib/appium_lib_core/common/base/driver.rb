@@ -749,14 +749,27 @@ module Appium
         # @param [String] user The name of the user for the remote authentication.
         # @param [String] pass The password for the remote authentication.
         # @param [String] method The http multipart upload method name. The 'PUT' one is used by default.
+        # @param [String] file_field_name The name of the form field where the file content BLOB should be stored
+        #                                 for http(s) uploads.
+        # @param [Array<Array<String>, Hash>] form_fields Additional form fields for multipart http(s) uploads.
+        # @param [Hash] headers Additional headers mapping for multipart http(s) uploads.
         #
         # @example
         #
         #    @driver.stop_recording_screen
         #    @driver.stop_recording_screen remote_path: 'https://example.com', user: 'example', pass: 'pass', method: 'POST'
         #
-        def stop_recording_screen(remote_path: nil, user: nil, pass: nil, method: 'PUT')
-          @bridge.stop_recording_screen(remote_path: remote_path, user: user, pass: pass, method: method)
+        def stop_recording_screen(remote_path: nil, user: nil, pass: nil, method: 'PUT',
+                                  file_field_name: nil, form_fields: nil, headers: nil)
+          @bridge.stop_recording_screen(
+            remote_path: remote_path,
+            user: user,
+            pass: pass,
+            method: method,
+            file_field_name: file_field_name,
+            form_fields: form_fields,
+            headers: headers
+          )
         end
 
         # @param [String] file_path The path to save video decoded from base64 from Appium server.
