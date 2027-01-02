@@ -151,7 +151,7 @@ module Appium
       end
 
       def disallowed?(ip)
-        address = IPAddr.new ip
+        address = IPAddr.new(ip).native
         DISALLOWED_RANGES.any? { |range| range.include? address }
       end
     end
