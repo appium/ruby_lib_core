@@ -100,6 +100,24 @@ class AppiumLibCoreTest
             assert_requested(:post, "#{SESSION}/appium/stop_recording_screen", times: 1)
           end
 
+          def test_stop_recording_screen_additional_options
+            stub_request(:post, "#{SESSION}/appium/stop_recording_screen")
+              .with(body: { options: {
+                remotePath: 'https://example.com', user: 'user name', pass: 'pass', method: 'POST',
+                fileFieldName: 'file', formFields: [%w(email example@mail.com), { file: 'another data' }],
+                headers: { 'x-custom-header' => 'value' }
+              } }.to_json)
+              .to_return(headers: HEADER, status: 200, body: { value: '' }.to_json)
+
+            @driver.stop_recording_screen(
+              remote_path: 'https://example.com', user: 'user name', pass: 'pass', method: 'POST',
+              file_field_name: 'file', form_fields: [%w(email example@mail.com), { file: 'another data' }],
+              headers: { 'x-custom-header' => 'value' }
+            )
+
+            assert_requested(:post, "#{SESSION}/appium/stop_recording_screen", times: 1)
+          end
+
           def test_start_recording_screen_additional_options
             stub_request(:post, "#{SESSION}/appium/start_recording_screen")
               .with(body: { options: {

@@ -124,7 +124,7 @@ module Appium
 
         alias query_app_state app_state
 
-        def stop_recording_screen: (?remote_path: untyped?, ?user: untyped?, ?pass: untyped?, ?method: ::String) -> untyped
+        def stop_recording_screen: (?remote_path: untyped?, ?user: untyped?, ?pass: untyped?, ?method: ::String, ?file_field_name: untyped?, ?form_fields: untyped?, ?headers: untyped?) -> untyped
 
         def stop_and_save_recording_screen: (untyped file_path) -> untyped
 
